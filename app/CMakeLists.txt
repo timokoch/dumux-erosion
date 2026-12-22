@@ -14,6 +14,10 @@ dune_symlink_to_source_files(FILES
   run_scenario.py
 )
 
+# The config.h of this module selects the multithreading backend and enables the optional grids;
+# it has to be found before that of a dependency.
+include_directories(BEFORE ${CMAKE_BINARY_DIR} ${CMAKE_BINARY_DIR}/include)
+
 dumux_add_test(
   NAME run_erosion_2d
   COMPILE_DEFINITIONS
