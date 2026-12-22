@@ -72,7 +72,7 @@ Then run from the top folder (`dumux`):
 ./dumux-erosion/setup.sh
 ```
 
-to download the dependencies, DUNE 2.11.0 and DuMux at commit `c0d0f39c9b`,
+to download the dependencies, DUNE 2.11.0 and DuMux at commit `2b2ec4261e`,
 and to configure and build the project.
 If you clone the dependencies by hand, check out these versions.
 
