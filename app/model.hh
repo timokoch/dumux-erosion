@@ -140,6 +140,19 @@ public:
         const auto B = problem.fieldDiffusivity();
         flux[Indices::blurEqIdx] = -1.0*vtmv(scvf.unitOuterNormal(), B, gradG)*scvf.area();
 
+        const auto capacitance = problem.fluxCapacitance();
+        if (capacitance > 0.0)
+        {
+            Dune::FieldVector<Scalar, dimWorld> gradPressureRate(0.0);
+            for (const auto& scv : scvs(fvGeometry))
+                gradPressureRate.axpy(
+                    elemVolVars[scv].pressure() - problem.previousPressure(scv.dofIndex()),
+                    fluxVarCache.gradN(scv.indexInElement())
+                );
+            gradPressureRate /= problem.timeStepSize();
+            flux[Indices::massBalanceEqIdx] -= vtmv(scvf.unitOuterNormal(), capacitance, gradPressureRate)*scvf.area();
+        }
+
         const auto D = problem.solidDiffusivity();
         if (D > 0.0)
         {

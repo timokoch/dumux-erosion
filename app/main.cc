@@ -189,6 +189,8 @@ int main(int argc, char** argv)
     using Solver = Dumux::NewtonSolver<Assembler, LinearSolver>;
 
     auto oldSol = sol;
+    problem->setPreviousSolution(oldSol);
+    problem->setTimeLoop(timeLoop);
     auto assembler = std::make_shared<Assembler>(problem, gridGeometry, gridVariables, timeLoop, oldSol);
     auto linearSolver = std::make_shared<LinearSolver>(gridGeometry->gridView(), gridGeometry->dofMapper());
     Solver solver(assembler, linearSolver);

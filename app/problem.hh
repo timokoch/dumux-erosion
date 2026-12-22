@@ -17,12 +17,14 @@
 #include <cmath>
 #include <iostream>
 #include <concepts>
+#include <memory>
 
 #include <dumux/common/numeqvector.hh>
 #include <dumux/common/boundarytypes.hh>
 #include <dumux/common/fvproblem.hh>
 #include <dumux/common/properties.hh>
 #include <dumux/common/parameters.hh>
+#include <dumux/common/timeloop.hh>
 #include <dumux/geometry/distance.hh>
 
 #include <dumux/io/json.hh>
@@ -117,6 +119,7 @@ class PorousMediaErosionTestProblem : public FVProblem<TypeTag>
 
     using Scalar = GetPropType<TypeTag, Properties::Scalar>;
     using PrimaryVariables = GetPropType<TypeTag, Properties::PrimaryVariables>;
+    using SolutionVector = GetPropType<TypeTag, Properties::SolutionVector>;
     using NumEqVector = Dumux::NumEqVector<PrimaryVariables>;
     using BoundaryTypes = Dumux::BoundaryTypes<GetPropType<TypeTag, Properties::ModelTraits>::numEq()>;
     using Indices = typename GetPropType<TypeTag, Properties::ModelTraits>::Indices;
@@ -194,6 +197,7 @@ public:
 
         // model parameters
         fluidCompressibility_ = getParam<Scalar>("ModelParameters.FluidCompressibility");
+        fluxCapacitance_ = getParam<Scalar>("ModelParameters.FluxCapacitance", 0.0);
         fieldRelaxationRate_ = getParam<Scalar>("ModelParameters.FieldRelaxationRate");
         solidDiffusivity_ = getParam<Scalar>("ModelParameters.SolidDiffusivity", 0.0);
         fieldDiffusivity_ = getParam<Scalar>("ModelParameters.FieldDiffusivity");
@@ -604,6 +608,7 @@ public:
     { return insideObstacle(globalPos) ? 0.0 : 1.0; }
 
     Scalar fluidCompressibility() const { return fluidCompressibility_; }
+    Scalar fluxCapacitance() const { return isIntializationPhase_ ? 0.0 : fluxCapacitance_; }
     Scalar fieldRelaxationRate() const { return fieldRelaxationRate_; }
     Scalar solidDiffusivity() const { return solidDiffusivity_; }
     Scalar fieldDiffusivity() const { return fieldDiffusivity_; }
@@ -613,6 +618,15 @@ public:
 
     void setSolidDiffusivity(const Scalar D) { solidDiffusivity_ = D; }
     void setTime(Scalar time) { time_ = time; }
+
+    void setPreviousSolution(const SolutionVector& sol) { previousSolution_ = &sol; }
+    void setTimeLoop(std::shared_ptr<const TimeLoopBase<Scalar>> timeLoop) { timeLoop_ = timeLoop; }
+
+    Scalar previousPressure(const std::size_t dofIdx) const
+    { return (*previousSolution_)[dofIdx][Indices::pressureIdx]; }
+
+    // queried from the time loop because the Newton solver changes the step size when it retries
+    Scalar timeStepSize() const { return timeLoop_->timeStepSize(); }
 
     // obstacle occlusion
     bool insideObstacle(const GlobalPosition& globalPos) const
@@ -645,6 +659,9 @@ private:
 
     // model parameters
     Scalar fluidCompressibility_;
+    Scalar fluxCapacitance_;
+    const SolutionVector* previousSolution_ = nullptr;
+    std::shared_ptr<const TimeLoopBase<Scalar>> timeLoop_;
     Scalar fieldRelaxationRate_;
     Scalar solidDiffusivity_;
     Scalar fieldDiffusivity_;
