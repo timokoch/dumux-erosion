@@ -21,7 +21,8 @@ from matplotlib.transforms import ScaledTranslation
 from .arrays import FloatArray
 from .mesh import SurfaceMesh
 from .model import slowness, uniform_slowness
-from .plotting import PAPER_STYLE, TEXT_WIDTH_IN, camera, flat_map, surface3d, unwrap
+from .plotting import (PANEL_LABEL_SIZE, PAPER_STYLE, TEXT_SIZE, TEXT_WIDTH_IN, camera, flat_map,
+                       surface3d, unwrap)
 from .scenarios import (COST_INDEX, cap_vertices, channels, checkpoints, corridor, read_pair,
                         run_dirs)
 from .summary import (CARDIAC_DT, CARDIAC_SNAPSHOTS, growth_table, regime_table,
@@ -29,13 +30,6 @@ from .summary import (CARDIAC_DT, CARDIAC_SNAPSHOTS, growth_table, regime_table,
 from .thumbnails import shape_thumbnails
 
 plt.switch_backend("Agg")
-
-TEXT_SIZE = 8.0
-STYLE = {**PAPER_STYLE, "font.size": TEXT_SIZE, "axes.labelsize": TEXT_SIZE,
-         "axes.titlesize": TEXT_SIZE, "xtick.labelsize": TEXT_SIZE, "ytick.labelsize": TEXT_SIZE,
-         "legend.fontsize": TEXT_SIZE}
-"""Type of the figure at the size of the caption text."""
-PANEL_LABEL_SIZE = 10.0
 
 DISTANCE_CMAP = LinearSegmentedColormap.from_list(
     "eikonal_distance", matplotlib.colormaps["Oranges_r"](np.linspace(0.3, 1.0, 256)))
@@ -114,10 +108,10 @@ def _axes(fig: Figure, left: float, bottom: float, width: float, height: float) 
 
 
 def _letter(fig: Figure, x: float, y: float, letter: str) -> None:
-    """Letter a panel as ``(e)``, with its baseline at ``y`` inches."""
+    """Letter a panel as a bold capital, with its baseline at ``y`` inches."""
     w, h = fig.get_size_inches()
-    fig.text(x / w, y / h, f"({letter})", fontsize=PANEL_LABEL_SIZE, ha="left",
-             va="baseline")
+    fig.text(x / w, y / h, letter.upper(), fontsize=PANEL_LABEL_SIZE, fontweight="bold",
+             ha="left", va="baseline")
 
 
 def _heading(ax: Axes, name: str | None, metric: str | None) -> None:
@@ -328,7 +322,7 @@ def build(out_path: Path | str, refresh: bool = False) -> Path:
     drainage = snapshot_drainage(refresh)
     scores = growth_table(refresh)
     lay = Layout()
-    with plt.rc_context(STYLE):
+    with plt.rc_context(PAPER_STYLE):
         fig = plt.figure(figsize=(lay.width, lay.height))
         _sphere_panels(fig, lay)
         _shape_panels(fig, lay)

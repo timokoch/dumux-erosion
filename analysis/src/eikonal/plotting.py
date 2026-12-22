@@ -18,20 +18,21 @@ from .mesh import SurfaceMesh
 
 RGBA = tuple[float, float, float, float]
 
-CHANNEL_COLOR: RGBA = (0.0, 1.0, 1.0, 1.0)
+TEXT_SIZE = 8.0
+"""Type size of the figures at their printed size, that of the caption text."""
 
 PAPER_STYLE: dict[Any, Any] = {
     "font.family": "serif", "font.serif": ["Times New Roman", "Times", "STIXGeneral"],
     "mathtext.fontset": "stix", "pdf.fonttype": 42,
-    "font.size": 7.0, "axes.labelsize": 7.0, "axes.titlesize": 7.0,
-    "xtick.labelsize": 6.5, "ytick.labelsize": 6.5, "legend.fontsize": 6.5,
+    "font.size": TEXT_SIZE, "axes.labelsize": TEXT_SIZE, "axes.titlesize": TEXT_SIZE,
+    "xtick.labelsize": TEXT_SIZE, "ytick.labelsize": TEXT_SIZE, "legend.fontsize": TEXT_SIZE,
     "axes.linewidth": 0.6, "lines.linewidth": 1.0,
     "xtick.major.width": 0.6, "ytick.major.width": 0.6,
     "xtick.major.size": 2.5, "ytick.major.size": 2.5,
     "xtick.major.pad": 2.0, "ytick.major.pad": 2.0, "axes.labelpad": 2.5}
 """Type and line weights of the manuscript figures, at their printed size."""
 
-PANEL_LABEL_SIZE = 9.0
+PANEL_LABEL_SIZE = 10.0
 TEXT_WIDTH_IN = 487.56 / 72.0
 """Width of a two-column figure of the manuscript."""
 

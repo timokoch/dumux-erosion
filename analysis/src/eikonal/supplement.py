@@ -12,14 +12,15 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.cm import ScalarMappable
-from matplotlib.colors import Normalize
+from matplotlib.colors import Normalize, to_rgba
+from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 
 from .arrays import FloatArray
 from .cache import cached_arrays
 from .mesh import SurfaceMesh
 from .model import slowness
-from .plotting import CHANNEL_COLOR, PAPER_STYLE, panel_label, surface3d, unwrap
+from .plotting import PAPER_STYLE, panel_label, surface3d, unwrap
 from .relief import (hypsometric_map, land_sea_colormap, map_patches, network_lines,
                      normalise, relief)
 from .scenarios import cap_vertices, channels, checkpoints, read_pair, run_dirs
@@ -27,12 +28,15 @@ from .solver import fast_marching
 
 plt.switch_backend("Agg")
 
-CHANNEL = CHANNEL_COLOR
+CHANNEL = to_rgba("#a64dff")
 VIEW = (20.0, -55.0)
 AMPLITUDE = 0.10
 SOLIDITY_RANGE = (0.2, 1.0)
-SI_WIDTH_IN = 16.6 / 2.54
+LAYOUT_IN = (16.6 / 2.54, 6.9)
+"""Size at which the panels are laid out, before the figure is scaled to SI_WIDTH_IN."""
+SI_WIDTH_IN = 505.69 / 72.0
 """Text width of the supplementary information."""
+PAD_IN = 0.02
 CORRIDOR_QUANTILE = 30.0
 """Area percentile defining the corridor shown below sea level."""
 
@@ -49,6 +53,18 @@ def sphere_landscape() -> dict[str, FloatArray]:
             "phi": final.point_data["phi"], "channel": channels(final).astype(float)}
 
 
+def _fit_width(fig: Figure, width: float) -> None:
+    """Scale the figure until its tight bounding box with padding is ``width`` inches wide."""
+    for _ in range(6):
+        fig.canvas.draw()
+        tight = fig.get_tightbbox().width + 2.0 * PAD_IN
+        if abs(tight - width) < 1e-3:
+            return
+        w, h = fig.get_size_inches()
+        fig.set_size_inches(float(w) * width / tight, float(h) * width / tight)
+    raise RuntimeError(f"figure is {tight:.4f} in wide instead of {width:.4f} in")
+
+
 def build(out_path: Path | str, refresh: bool = False) -> Path:
     data = cached_arrays("supplement_sphere", sphere_landscape, refresh)
     mesh = SurfaceMesh(data["points"], data["triangles"].astype(np.int64))
@@ -61,13 +77,13 @@ def build(out_path: Path | str, refresh: bool = False) -> Path:
     detour = Normalize(100.0 * lo / cheapest, 100.0 * hi / cheapest)
 
     with plt.rc_context(PAPER_STYLE):
-        fig = plt.figure(figsize=(SI_WIDTH_IN, 6.9))
+        fig = plt.figure(figsize=LAYOUT_IN)
         gs = fig.add_gridspec(2, 3, height_ratios=[1.0, 1.62], hspace=0.1, wspace=0.03,
                               left=0.02, right=0.995, top=0.98, bottom=0.02)
 
         ax_surface = fig.add_subplot(gs[0, 0])
         surface3d(ax_surface, mesh, data["phi"], VIEW, "bone", *SOLIDITY_RANGE, mark=channel,
-                  mark_color=(0.0, 1.0, 1.0, 1.0), rings=1)
+                  mark_color=CHANNEL, rings=1)
         left, right = ax_surface.get_xlim()
         pad = 0.5 * AMPLITUDE * (right - left)
         ax_surface.set_xlim(left - pad, right + pad)
@@ -104,7 +120,7 @@ def build(out_path: Path | str, refresh: bool = False) -> Path:
         ax_map.legend(handles=[Line2D([], [], color=CHANNEL, lw=2.0,
                                       label="full numerical model")],
                       loc="lower left", bbox_to_anchor=(0.03, 1.0), frameon=False,
-                      fontsize=7.0, handlelength=1.8, borderaxespad=0.1)
+                      handlelength=1.8, borderaxespad=0.1)
 
         bar = fig.colorbar(ScalarMappable(cmap="bone", norm=Normalize(*SOLIDITY_RANGE)),
                            ax=ax_surface, orientation="horizontal", fraction=0.045, pad=0.02)
@@ -113,13 +129,14 @@ def build(out_path: Path | str, refresh: bool = False) -> Path:
 
         bar = fig.colorbar(ScalarMappable(cmap=land_sea_colormap(sea), norm=detour),
                            ax=raised, orientation="horizontal", fraction=0.045, pad=0.02)
-        bar.set_label(r"excess cost $\Delta S$, % of the cheapest route" "\n"
+        bar.set_label(r"excess distance $\Delta S$, % of the shortest path" "\n"
                       r"$\Delta S = S_{\mathrm{in}} + S_{\mathrm{out}} - \min\,"
                       r"(S_{\mathrm{in}} + S_{\mathrm{out}})$,  "
                       r"$\|\nabla S\| = \sqrt{\psi(g)}$")
         bar.ax.spines["outline"].set_linewidth(0.5)
         bar.ax.axvline(detour.inverse(sea), color="k", lw=0.8)
 
-        fig.savefig(out_path, dpi=600, bbox_inches="tight", pad_inches=0.02)
+        _fit_width(fig, SI_WIDTH_IN)
+        fig.savefig(out_path, dpi=600, bbox_inches="tight", pad_inches=PAD_IN)
     plt.close(fig)
     return Path(out_path)
