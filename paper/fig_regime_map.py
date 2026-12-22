@@ -6,9 +6,10 @@
     python fig_regime_map.py OUT [--readme]
 
 (A) solid fraction at the end of each run, rows by capacitance number and columns by microstructure evolution
-number, each tile with the marker of its run in (B); (B) beside each row, the load factor of its runs against time
-in units of the loading time t_L, darker for faster microstructure evolution and dashed for the static threshold,
-with the marker of each tile joined to the end of its curve by a thin leader line.
+number, each tile with the marker of its run in (B); (B) on top the imposed flow rate q_in(t) = Q min{1, t/T}, below
+it, beside each row, the load factor of its runs against time in units of the ramp duration T, darker for faster
+microstructure evolution and dashed for the static threshold, with the marker of each tile joined to the end of its
+curve by a thin leader line and the loading time t_L of the row as a dashed vertical line.
 
 With ``--readme``, (A) alone without markers and with the threshold written as in the README of the repository.
 """
@@ -41,14 +42,17 @@ THRESHOLD_GROUPS = [(0, 3, r"$\Gamma=\Gamma(g(\mathbf{x},t))$"), (4, 4, r"$\Gamm
 """First and last column of each group of the grid, and the threshold of its runs."""
 README_THRESHOLD_GROUPS = [(0, 3, r"$\psi=\psi(g(\mathbf{x},t))$"), (4, 4, r"$\psi=\psi(g(\mathbf{x},0))$")]
 README_MARGIN, README_DPI = 0.08, 180
-TIME_LIMITS = (0.1, 800.0)
+TIME_LIMITS = (0.01, 1e5)
+DECADES = [0.01, 0.1, 1.0, 10.0, 100.0, 1e3, 1e4]
+LABELLED = {0.01: r"$10^{-2}$", 1.0: r"$1$", 100.0: r"$10^{2}$", 1e4: r"$10^{4}$"}
 CHI_LIMITS = (0.2, 20.0)
+LOADING_STYLE = dict(color="0.35", lw=0.7, ls=(0, (2.5, 1.5)), zorder=2, ymax=0.78)
+"""Line of the loading time, ending below the capacitance written in the panel."""
 PANEL_WIDTH = 1.5
 """Width of the panels of (B) in tile widths."""
 MARKER_SIZE = 4.5
-MARKER_STEP, MARKER_SPACING, MARKER_MARGIN = 0.09, 0.085, 0.08
-"""In inches: distance from the end of a curve to its marker in the top row, smallest distance between two
-markers, and distance of the column of markers from the right edge of the panel in the other rows."""
+MARKER_STEP, MARKER_SPACING = 0.09, 0.085
+"""In inches: distance from the end of a curve to its marker and smallest distance between two markers."""
 
 
 def bold_ratio(numerator, denominator):
@@ -147,11 +151,10 @@ def solidity_key(fig, start, stop, middle):
     bar.set_ticks([])
 
 
-def marker_places(ends, step, right):
-    """Places of the markers in inches: ``step`` to the right of the ends of their curves, or with ``step`` None in
-    one column MARKER_MARGIN inside the right edge ``right``. Markers that would overlap are spread vertically
-    around the mean of their ends, keeping the order of the ends."""
-    places = np.array([[right - MARKER_MARGIN if step is None else x + step, y] for x, y in ends])
+def marker_places(ends):
+    """Places of the markers in inches, MARKER_STEP to the right of the ends of their curves. Markers that would
+    overlap are spread vertically around the mean of their ends, keeping the order of the ends."""
+    places = np.array([[x + MARKER_STEP, y] for x, y in ends])
     order = list(np.argsort(places[:, 1], kind="stable"))
     gaps = [np.sqrt(max(MARKER_SPACING**2 - (places[b, 0] - places[a, 0])**2, 0.0)) for a, b in zip(order, order[1:])]
     groups = [[k] for k in range(len(order))]
@@ -179,43 +182,63 @@ def marker_places(ends, step, right):
     return result
 
 
-def end_markers(ax, ends, step):
+def end_markers(ax, ends):
     """The marker of each run beside the end of its curve, joined to it by a thin leader line."""
     fig = ax.figure
     box = ax.get_window_extent()
     origin = np.array([box.x0, box.y0])
     inches = (ax.transData.transform([[x, y] for _, x, y in ends]) - origin) / fig.dpi
-    places = ax.transData.inverted().transform(marker_places(inches, step, box.width / fig.dpi) * fig.dpi + origin)
+    places = ax.transData.inverted().transform(marker_places(inches) * fig.dpi + origin)
     for (rate, x, y), (tx, ty) in zip(ends, places):
         ax.plot([x, tx], [y, ty], color="0.15", lw=0.4, zorder=5, solid_capstyle="butt", clip_on=False)
         ax.plot([tx], [ty], ls="none", marker=MARKERS[rate], ms=MARKER_SIZE, mfc=curve_colour(rate), mec="0.15",
                 mew=0.6, zorder=6, clip_on=False)
 
 
+def time_axis(ax):
+    ax.set_xscale("log")
+    ax.set_xlim(*TIME_LIMITS)
+    ax.xaxis.tick_top()
+    ax.xaxis.set_label_position("top")
+    ax.set_xticks(DECADES, [LABELLED.get(t, "") for t in DECADES])
+    ax.xaxis.set_minor_locator(NullLocator())
+
+
+def forcing_strip(ax):
+    time = np.geomspace(*TIME_LIMITS, 400)
+    flow = np.minimum(time, 1.0)
+    ax.fill_between(time, 0.0, flow, color="0.88", lw=0.0, zorder=2)
+    ax.plot(time, flow, color="0.25", lw=1.0, zorder=3)
+    time_axis(ax)
+    ax.set_ylim(0.0, 1.15)
+    ax.yaxis.tick_right()
+    ax.set_yticks([0.0, 1.0], ["0", r"$Q$"])
+    ax.text(0.96, 0.42, r"$q_{in}(t)$", transform=ax.transAxes, ha="right", va="center")
+    for spine in ("bottom", "left"):
+        ax.spines[spine].set_visible(False)
+
+
 def row_panel(ax, row, load):
     capacitance = rd.CAPACITANCES[row]
     t_load = rg.loading_time(capacitance, load)
     ax.axhline(1.0, color="0.75", lw=0.6, zorder=1)
-    ax.axvline(1.0, color="0.75", lw=0.6, zorder=1)
+    ax.axvline(t_load / rg.RAMP, **LOADING_STYLE)
+    ax.text(1.18 * t_load / rg.RAMP, 0.26, r"$t_L$", color=LOADING_STYLE["color"], ha="left", va="center")
     ends = []
     for rate in sorted(rd.RATES, key=lambda rate: (rate == 0, SHADES[rate])):
         time, load_factor = rg.load_factor(capacitance, rate)
-        shown = (time > 0) & (time / t_load <= TIME_LIMITS[1])
-        x, y = time[shown] / t_load, load_factor[shown]
+        shown = (time > 0) & (time / rg.RAMP <= TIME_LIMITS[1])
+        x, y = time[shown] / rg.RAMP, load_factor[shown]
         ax.plot(x, y, color=curve_colour(rate), lw=1.1, ls=STATIC_DASHES if rate == 0 else "-",
                 zorder=3 + SHADES[rate])
         ends.append((rate, x[-1], y[-1]))
-    ax.set_xscale("log")
+    time_axis(ax)
     ax.set_yscale("log")
-    ax.set_xlim(*TIME_LIMITS)
     ax.set_ylim(*CHI_LIMITS)
-    end_markers(ax, ends, MARKER_STEP if row == 0 else None)
+    end_markers(ax, ends)
     ax.text(0.97, 0.97, rf"$k_b/k_r={ratio_label(rg.rate_ratio(capacitance)).strip('$')}$", transform=ax.transAxes,
             ha="right", va="top", zorder=6)
-    ax.xaxis.tick_top()
-    ax.xaxis.set_label_position("top")
-    ax.set_xticks([0.1, 1.0, 10.0, 100.0], ["0.1", "1", "10", "100"])
-    ax.xaxis.set_minor_locator(NullLocator())
+    ax.tick_params(labeltop=False)
     ax.yaxis.tick_right()
     ax.yaxis.set_label_position("right")
     ax.set_yticks([1.0], ["1"])
@@ -230,7 +253,8 @@ def build(out_path, readme=False):
     columns, rows = len(rd.RATES), len(rd.CAPACITANCES)
     size = (TEXT_WIDTH_IN - left - (columns - 1) * gap - panel_gap - right_of_panels) / (columns + PANEL_WIDTH)
     panel_width = PANEL_WIDTH * size
-    top_margin, bottom_margin = 0.66, 0.17
+    top_margin, bottom_margin = 0.66 if readme else 0.88, 0.17
+    strip, strip_gap, letter_rise = 0.26, 0.07, 0.72
     height = rows * size + (rows - 1) * gap + top_margin + bottom_margin
     top = height - top_margin
     if readme:
@@ -250,19 +274,18 @@ def build(out_path, readme=False):
         fig.canvas.draw()
         row_label = next(text for text in fig.texts if text.get_text() == ROW_LABEL)
         # the box of the rotated label includes the descent of the font, which its glyphs do not reach
-        letter(fig, row_label.get_window_extent().x0 / fig.dpi + 0.024, top + 0.47, "A")
+        letter(fig, row_label.get_window_extent().x0 / fig.dpi + 0.024, top + letter_rise, "A")
         right = left + grid_width + panel_gap
+        flow = axes(fig, right, top + strip_gap, panel_width, strip)
+        forcing_strip(flow)
+        flow.set_xlabel(r"time $t/T$", labelpad=2.0)
         for row in range(rows):
             ax = axes(fig, right, top - (row + 1) * size - row * gap, panel_width, size)
             row_panel(ax, row, load)
-            if row == 0:
-                ax.set_xlabel(r"time $t/t_L$", labelpad=2.0)
-            else:
-                ax.tick_params(labeltop=False)
             if row == rows // 2 - 1:
                 ax.set_ylabel(r"load factor $\chi=\Delta P/W[g(t)]$", labelpad=3.0)
                 ax.yaxis.set_label_coords(1.0 + 0.27 / panel_width, -0.5 * gap / size)
-        letter(fig, right, top + 0.47, "B")
+        letter(fig, right, top + letter_rise, "B")
         solidity_key(fig, left, left + grid_width, 0.07)
         fig.savefig(out_path, dpi=600)
     plt.close(fig)
