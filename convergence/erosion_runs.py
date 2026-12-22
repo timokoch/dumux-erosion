@@ -9,6 +9,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import time
 
@@ -84,17 +85,18 @@ def untracked_sha256(repo=REPO):
     return digest.hexdigest()
 
 
-def _provenance(params):
+def _provenance(params, binary):
     sources = glob.glob(os.path.join(APP_SOURCES, "*.hh")) + glob.glob(os.path.join(APP_SOURCES, "*.cc"))
-    stale = [os.path.basename(s) for s in sources if os.path.getmtime(s) > os.path.getmtime(BINARY)]
+    stale = [os.path.basename(s) for s in sources if os.path.getmtime(s) > os.path.getmtime(binary)]
     if stale:
         raise RuntimeError(f"binary is older than {stale}: rebuild before running")
     return {
         "commit": _git("rev-parse", "HEAD").strip(),
         "uncommitted_diff_sha256": hashlib.sha256(_git("diff", "HEAD").encode()).hexdigest(),
         "untracked_sha256": untracked_sha256(),
-        "binary": BINARY,
-        "binary_sha256": hashlib.sha256(open(BINARY, "rb").read()).hexdigest(),
+        "host": socket.gethostname(),
+        "binary": binary,
+        "binary_sha256": hashlib.sha256(open(binary, "rb").read()).hexdigest(),
         "parameters": params,
         "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }
@@ -125,8 +127,8 @@ def reached_end_time(run_dir, params):
     return last is not None and abs(last - end_time(params)) <= 1e-6 * max(1.0, end_time(params))
 
 
-def run(run_dir, params, initial_fields=None, origin=None, spacing=None, threads=1):
-    """Run the 2D executable in run_dir and write record.json; returns the record."""
+def run(run_dir, params, initial_fields=None, origin=None, spacing=None, threads=1, binary=BINARY):
+    """Run a 2D executable in run_dir and write record.json; returns the record."""
     os.makedirs(run_dir, exist_ok=True)
     for old in glob.glob(os.path.join(run_dir, "*.vti")) + glob.glob(os.path.join(run_dir, "*.pvd")):
         os.remove(old)
@@ -135,12 +137,14 @@ def run(run_dir, params, initial_fields=None, origin=None, spacing=None, threads
     if initial_fields is not None:
         write_vti(os.path.join(run_dir, "initial.vti"), origin, spacing, initial_fields)
         params["Problem.ReadInitialSolutionFrom"] = "initial.vti"
-    record = _provenance(params)
+    record = _provenance(params, binary)
+    record["threads"] = threads
 
-    command = [BINARY, os.path.basename(INPUT_FILE)]
+    command = [binary, os.path.basename(INPUT_FILE)]
     for key, value in params.items():
         command += [f"-{key}", str(value)]
-    env = dict(os.environ, OMP_NUM_THREADS="1", DUMUX_NUM_THREADS=str(threads))
+    env = dict(os.environ, OMP_NUM_THREADS="1", DUMUX_NUM_THREADS=str(threads),
+               OPENBLAS_NUM_THREADS=str(threads), MKL_NUM_THREADS=str(threads))
     with open(os.path.join(run_dir, "run.log"), "w") as log:
         exit_code = subprocess.run(command, cwd=run_dir, stdout=log, stderr=subprocess.STDOUT, env=env).returncode
 

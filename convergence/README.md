@@ -20,7 +20,8 @@ One disorder realisation on 250 x 250 cells under one flow-rate ramp. `OUT/tiles
 states over flux capacitance and threshold relaxation rate; `OUT/series` (without capacitance) and
 `OUT/early` (the first part of the runs with capacitance) have frequent checkpoints. `OUT/bottom` is
 the largest capacitance at nine relaxation rates from 3e-6 to 10; its run at 0.1 is the tile of
-that rate.
+that rate. The runs use `run_erosion_2d_mumps`, which is built when MUMPS is found (see the
+[setup](../README.md)).
 
 ## Tests
 
