@@ -53,4 +53,15 @@ prints the mean enrichment per geometry for the uniform and the threshold metric
 Figure inputs are cached under `~/.cache/eikonal` or `EIKONAL_CACHE`.
 Use `--refresh` after changing inputs or analysis code.
 
+## Stable pattern
+
+```sh
+python -m eikonal.minkowski RUN [--loading-time T_L]
+```
+
+For every checkpoint of a run on a flat grid: area and boundary length of the region where
+the cell-averaged `phi` is below 0.6, its parts and holes, and the area below 0.5. The last
+line is the first checkpoint at which the pattern is stable over the window
+`t_* = max(T, T_L, 1/k_g)`; `eikonal/minkowski.py` states the criterion.
+
 Claude Opus 5.5 (Anthropic) assisted with unit tests and packaging.
