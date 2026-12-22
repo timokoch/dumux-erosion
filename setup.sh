@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
+set -e
 
-git clone -b master https://gitlab.dune-project.org/core/dune-common.git
-git clone -b master https://gitlab.dune-project.org/core/dune-geometry.git
-git clone -b master https://gitlab.dune-project.org/core/dune-grid.git
-git clone -b master https://gitlab.dune-project.org/core/dune-istl.git
-git clone -b master https://gitlab.dune-project.org/core/dune-localfunctions.git
-git clone -b master https://gitlab.dune-project.org/extensions/dune-alugrid.git
-git clone -b master https://git.iws.uni-stuttgart.de/dumux-repositories/dumux.git
+git clone -b v2.11.0 https://gitlab.dune-project.org/core/dune-common.git
+git clone -b v2.11.0 https://gitlab.dune-project.org/core/dune-geometry.git
+git clone -b v2.11.0 https://gitlab.dune-project.org/core/dune-grid.git
+git clone -b v2.11.0 https://gitlab.dune-project.org/core/dune-istl.git
+git clone -b v2.11.0 https://gitlab.dune-project.org/core/dune-localfunctions.git
+git clone -b v2.11.0 https://gitlab.dune-project.org/extensions/dune-alugrid.git
+git clone https://git.iws.uni-stuttgart.de/dumux-repositories/dumux.git
+git -C dumux checkout c0d0f39c9be8322d8436b6051aaad34ba7d7d96c
+git -C dumux submodule update --init deps/gridformat
 
 # configure & build libs
 ./dune-common/bin/dunecontrol --opts=dumux-erosion/cmake.opts cmake

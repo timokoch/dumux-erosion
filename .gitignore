@@ -34,6 +34,8 @@ Testing
 # Python clutter
 *.pyc
 __pycache__
+.mypy_cache
+.pytest_cache
 .ipynb_checkpoints
 *.bin
 *.npy

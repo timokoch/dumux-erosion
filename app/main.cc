@@ -93,8 +93,10 @@ SolutionVector createInitialSolution(const GridGeometry& gg, const Scalar initSt
 
     // Generate random number and add processor offset
     // For sequential runs `rank` always returns `0`.
+    // Realizations are spaced by more than any rank count so that their generators never coincide.
     const int rank = gg.gridView().comm().rank();
-    std::mt19937 gen(rank);
+    static const int randomSeed = Dumux::getParam<int>("Problem.RandomSeed", 0);
+    std::mt19937 gen(rank + 4096*randomSeed);
     std::uniform_real_distribution<> dis(0.0, 1.0);
     for (int n = 0; n < sol.size(); ++n)
     {
@@ -187,6 +189,8 @@ int main(int argc, char** argv)
     using Solver = Dumux::NewtonSolver<Assembler, LinearSolver>;
 
     auto oldSol = sol;
+    problem->setPreviousSolution(oldSol);
+    problem->setTimeLoop(timeLoop);
     auto assembler = std::make_shared<Assembler>(problem, gridGeometry, gridVariables, timeLoop, oldSol);
     auto linearSolver = std::make_shared<LinearSolver>(gridGeometry->gridView(), gridGeometry->dofMapper());
     Solver solver(assembler, linearSolver);
