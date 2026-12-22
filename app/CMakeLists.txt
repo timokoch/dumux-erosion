@@ -26,6 +26,15 @@ dumux_add_test(
 )
 
 dumux_add_test(
+  NAME run_erosion_2d_mumps
+  CMAKE_GUARD MUMPS_FOUND
+  COMPILE_DEFINITIONS
+    GRID_TYPE=Dune::YaspGrid<2,Dune::EquidistantOffsetCoordinates<double,2>>
+    EROSION_USE_MUMPS=1
+  SOURCES main.cc
+)
+
+dumux_add_test(
   NAME run_erosion_3d
   COMPILE_DEFINITIONS
     GRID_TYPE=Dune::YaspGrid<3,Dune::EquidistantOffsetCoordinates<double,3>>

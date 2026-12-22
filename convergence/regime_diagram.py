@@ -20,6 +20,7 @@ import numpy as np
 
 import erosion_runs as er
 
+BINARY = os.path.join(er.REPO, "build-cmake", "app", "run_erosion_2d_mumps")
 LOWER, UPPER = -5.0, 5.0
 CELLS = 250
 CORRELATION_LENGTH = 0.15
@@ -149,7 +150,7 @@ def run_one(outdir, index):
     h = (UPPER - LOWER) / CELLS
     fields = {"p": np.zeros_like(phi), "phi": phi, "g": phi.copy()}
     record = er.run(run_dir, params, fields, origin=(LOWER, LOWER), spacing=(h, h),
-                    threads=int(os.environ.get("SLURM_CPUS_PER_TASK", "1")))
+                    threads=int(os.environ.get("SLURM_CPUS_PER_TASK", "1")), binary=BINARY)
     print(name, f"{record['time_step_retries']} retries", flush=True)
 
 

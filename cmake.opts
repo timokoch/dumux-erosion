@@ -53,6 +53,10 @@ DUMUX_ENABLE_PYTHON_BINDINGS=""
 DUMUX_MULTITHREADING_BACKEND=""
 #DUMUX_MULTITHREADING_BACKEND="-DDUMUX_MULTITHREADING_BACKEND=OpenMP"
 
+# installation prefix of MUMPS, to also build run_erosion_2d_mumps
+MUMPS_FLAGS=""
+#MUMPS_FLAGS="-DMUMPS_ROOT=/path/to/mumps"
+
 # for debug opts you can set DCMAKE_BUILD_TYPE to "Debug" or "RelWithDebInfo"
 # you can also do this in any of the CMakeLists.txt in Dumux
 # just rerun cmake again afterwards (run cmake <path-to-build-dir>)
@@ -68,4 +72,5 @@ CMAKE_FLAGS="$SPECIFIC_COMPILER $SPECIFIC_GENERATOR $OPM_FLAGS
 -DDUNE_PYTHON_USE_VENV=OFF
 $DUMUX_ENABLE_PYTHON_BINDINGS
 $DUMUX_MULTITHREADING_BACKEND
+$MUMPS_FLAGS
 "

@@ -16,6 +16,9 @@
 #include <dumux/linear/linearsolvertraits.hh>
 #include <dumux/linear/linearalgebratraits.hh>
 #include <dumux/linear/istlsolvers.hh>
+#if EROSION_USE_MUMPS
+#include <dumux/linear/mumpssolver.hh>
+#endif
 #include <dumux/nonlinear/newtonsolver.hh>
 #include <dumux/assembly/fvassembler.hh>
 
@@ -185,7 +188,11 @@ int main(int argc, char** argv)
     timeLoop->setMaxTimeStepSize(0.1);
 
     using Assembler = FVAssembler<TypeTag, DiffMethod::numeric>;
+#if EROSION_USE_MUMPS
+    using LinearSolver = DirectSolverMumps<LinearSolverTraits<GridGeometry>, LinearAlgebraTraitsFromAssembler<Assembler>>;
+#else
     using LinearSolver = ILUBiCGSTABIstlSolver<LinearSolverTraits<GridGeometry>, LinearAlgebraTraitsFromAssembler<Assembler>>;
+#endif
     using Solver = Dumux::NewtonSolver<Assembler, LinearSolver>;
 
     auto oldSol = sol;
@@ -196,6 +203,7 @@ int main(int argc, char** argv)
     Solver solver(assembler, linearSolver);
 
     problem->startInitializationPhase();
+    timeLoop->start();
     if (initialSolutionFile.empty())
     {
         // initialization phase idea: we start with a random field and then diffusive such that we get
@@ -207,7 +215,7 @@ int main(int argc, char** argv)
         if (rank == 0)
             std::cout << "\nStarting initialization phase with solid diffusivity " << problem->solidDiffusivity() << "\n" << std::endl;
 
-        timeLoop->start(); do {
+        do {
             problem->setTime(timeLoop->time() + timeLoop->timeStepSize());
             solver.solve(sol, *timeLoop);
             oldSol = sol;

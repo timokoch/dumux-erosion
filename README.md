@@ -53,6 +53,7 @@ Requirements
 * C++20 compliant compiler (e.g g++ >= 13 or clang >= 16)
 * pkg-config
 * SuiteSparse
+* MUMPS 5 (optional)
 
 Setup
 --------------
@@ -72,9 +73,11 @@ Then run from the top folder (`dumux`):
 ./dumux-erosion/setup.sh
 ```
 
-to download the dependencies, DUNE 2.11.0 and DuMux at commit `c0d0f39c9b`,
+to download the dependencies, DUNE 2.11.0 and DuMux at commit `2b2ec4261e`,
 and to configure and build the project.
 If you clone the dependencies by hand, check out these versions.
+With `MUMPS_FLAGS` set in `dumux-erosion/cmake.opts`, the build also has `run_erosion_2d_mumps`,
+the 2D executable with the direct solver MUMPS instead of ILU-preconditioned BiCGSTAB.
 
 After that folder structure will look like this:
 

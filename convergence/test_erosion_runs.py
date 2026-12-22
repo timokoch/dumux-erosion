@@ -3,6 +3,7 @@
 
 
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -67,7 +68,7 @@ def test_a_run_without_a_collection_has_not_reached_its_end_time(tmp_path):
 
 @pytest.mark.parametrize("exit_code, last_time", [(7, 1.0), (0, 0.5), (0, 1.0)])
 def test_run_records_and_reports_failure(tmp_path, monkeypatch, exit_code, last_time):
-    monkeypatch.setattr(er, "_provenance", lambda params: {"parameters": params})
+    monkeypatch.setattr(er, "_provenance", lambda params, binary: {"parameters": params})
 
     def simulate(command, *, cwd, stdout, stderr, env):
         stdout.write("Simulation took 0.01 seconds\n")
@@ -88,3 +89,36 @@ def test_run_records_and_reports_failure(tmp_path, monkeypatch, exit_code, last_
     assert record["ok"] == ok
     assert record["exit_code"] == exit_code
     assert record["all_finite"]
+
+
+def test_run_starts_and_records_the_given_executable(tmp_path, monkeypatch):
+    monkeypatch.setattr(er, "_provenance", lambda params, binary: {"parameters": params, "binary": binary})
+    started = []
+
+    def simulate(command, *, cwd, stdout, stderr, env):
+        started.append((command[0], env["DUMUX_NUM_THREADS"], env["OPENBLAS_NUM_THREADS"], env["OMP_NUM_THREADS"]))
+        stdout.write("Simulation took 0.01 seconds\n")
+        er.write_vti(Path(cwd) / "erosion_2d-00000.vti", (0, 0), (1, 1), {"phi": np.full((2, 2), 0.8)})
+        write_collection(Path(cwd), [1.0])
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(er.subprocess, "run", simulate)
+    record = er.run(tmp_path, {"TimeLoop.TEnd": "1s"}, threads=3, binary="/opt/app/run_erosion_2d_mumps")
+    assert started == [("/opt/app/run_erosion_2d_mumps", "3", "3", "1")]
+    assert record["binary"] == "/opt/app/run_erosion_2d_mumps" and record["threads"] == 3
+
+
+def test_the_record_names_the_host(tmp_path, monkeypatch):
+    binary = tmp_path / "run_erosion_2d_mumps"
+    binary.write_bytes(b"")
+    monkeypatch.setattr(er, "_git", lambda *args, repo=None: "")
+    monkeypatch.setattr(er.socket, "gethostname", lambda: "pollux")
+    assert er._provenance({}, str(binary))["host"] == "pollux"
+
+
+def test_a_binary_older_than_the_model_sources_is_refused(tmp_path):
+    binary = tmp_path / "run_erosion_2d_mumps"
+    binary.write_bytes(b"")
+    os.utime(binary, (0, 0))
+    with pytest.raises(RuntimeError, match="older than"):
+        er._provenance({}, str(binary))
