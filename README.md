@@ -60,9 +60,9 @@ Then run from the top folder (`dumux`):
 ./dumux-erosion/setup.sh
 ```
 
-to download Dune/DuMux dependencies and configure and build the project.
-The script takes care of this but if you are manually cloning the dependencies
-make sure to use that branch.
+to download the dependencies, DUNE 2.11.0 and DuMux at commit `c0d0f39c9b`,
+and to configure and build the project.
+If you clone the dependencies by hand, check out these versions.
 
 After that folder structure will look like this:
 
