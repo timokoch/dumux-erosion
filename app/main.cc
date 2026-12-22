@@ -93,8 +93,10 @@ SolutionVector createInitialSolution(const GridGeometry& gg, const Scalar initSt
 
     // Generate random number and add processor offset
     // For sequential runs `rank` always returns `0`.
+    // Realizations are spaced by more than any rank count so that their generators never coincide.
     const int rank = gg.gridView().comm().rank();
-    std::mt19937 gen(rank);
+    static const int randomSeed = Dumux::getParam<int>("Problem.RandomSeed", 0);
+    std::mt19937 gen(rank + 4096*randomSeed);
     std::uniform_real_distribution<> dis(0.0, 1.0);
     for (int n = 0; n < sol.size(); ++n)
     {
