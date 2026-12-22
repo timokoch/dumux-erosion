@@ -196,6 +196,7 @@ int main(int argc, char** argv)
     Solver solver(assembler, linearSolver);
 
     problem->startInitializationPhase();
+    timeLoop->start();
     if (initialSolutionFile.empty())
     {
         // initialization phase idea: we start with a random field and then diffusive such that we get
@@ -207,7 +208,7 @@ int main(int argc, char** argv)
         if (rank == 0)
             std::cout << "\nStarting initialization phase with solid diffusivity " << problem->solidDiffusivity() << "\n" << std::endl;
 
-        timeLoop->start(); do {
+        do {
             problem->setTime(timeLoop->time() + timeLoop->timeStepSize());
             solver.solve(sol, *timeLoop);
             oldSol = sol;
