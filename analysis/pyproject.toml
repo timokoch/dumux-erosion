@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: Copyright © Timo Koch
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eikonal"
+version = "0.1.0"
+description = "Eikonal prediction of erosion channels on simulated surfaces"
+requires-python = ">=3.11"
+dependencies = ["numpy>=2.0", "scipy>=1.11", "matplotlib>=3.8", "vtk>=9.2"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "mypy>=1.8"]
+
+[project.scripts]
+eikonal = "eikonal.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.mypy]
+files = ["src", "tests"]
+python_version = "3.11"
+strict = true
+pretty = true
+
+[[tool.mypy.overrides]]
+module = ["vtk.*", "scipy.*"]
+ignore_missing_imports = true
