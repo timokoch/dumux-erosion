@@ -10,8 +10,8 @@ gmsh.initialize(sys.argv)
 # built-in kernel; here using a parametric surface
 
 SURFACES = {
-    "surface.msh": "0.2*Sin(Pi*u)*Sin(Pi*v)",
-    "surface_2.msh": "0.25*Sin(Pi*u)*Sin(Pi*v)*Cos(0.33*Pi*u*v)*Tanh(4*Cos(u^2+v^2))",
+    "surface.msh": "0.25*Sin(Pi*u)*Sin(Pi*v)",
+    "surface_2.msh": "0.25*Sin(Pi*u)*Sin(Pi*v)*Cos(0.33*Pi*u*v)",
     "surface_3.msh": "0.2*Sin(sqrt((5*u)^2+(5*v)^2))",
     "surface_4.msh": "0.1*Sin(sqrt((5*(u-2.5))^2+(5*v)^2)) + 0.1*Sin(sqrt((5*(u+2.5))^2+(5*v)^2))"
 }
