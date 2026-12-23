@@ -7,12 +7,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, NamedTuple
 
-import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.cm import ScalarMappable
-from matplotlib.colors import LinearSegmentedColormap, Normalize, to_rgba
+from matplotlib.colors import Colormap, LinearSegmentedColormap, Normalize, to_rgba
 from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
@@ -32,7 +31,11 @@ from .thumbnails import shape_thumbnails
 plt.switch_backend("Agg")
 
 DISTANCE_CMAP = LinearSegmentedColormap.from_list(
-    "eikonal_distance", matplotlib.colormaps["Oranges_r"](np.linspace(0.3, 1.0, 256)))
+    "eikonal_distance", ["#6fb0a9", "#bcdad6", "#f9fcfb"])
+DRAINAGE_CMAP = LinearSegmentedColormap.from_list(
+    "eikonal_drainage", ["#fcf9f4", "#eebc8e", "#d0803f"])
+DRAINAGE_DECADES = (-3, -2)
+"""Decades of the draining area, as a fraction of the surface area, at the ends of its scale."""
 CHANNEL = to_rgba("#061d46")
 """Colour of the channels of the full numerical model."""
 PLAIN, DISORDER = "#b8bfc4", "#2c7fb8"
@@ -46,6 +49,8 @@ DISORDER_LABEL = r"$\|\nabla S\|=\sqrt{\psi(g)}$"
 PRECISION_LABEL = ("mean fraction of predicted area becoming a\n"
                    "channel ($\\phi<0.5$) in the erosion model")
 REFERENCE_LABEL = "within 1 cell of the channels at $t$"
+DISTANCE_LABEL = "normalized weighted distance (eikonal prediction)"
+DRAINAGE_LABEL = "draining area / surface area, log scale (eikonal prediction)"
 
 SURFACES = ["sphere", "torus", "cardiac", "undulate"]
 """Surfaces of the bar chart, ordered from disorder to geometry setting the pattern."""
@@ -57,21 +62,27 @@ class Layout(NamedTuple):
     """Positions in inches from the lower left corner of the figure."""
 
     width: float = TEXT_WIDTH_IN
-    height: float = 4.10
+    height: float = 4.25
     map_size: float = 1.4
-    map_top: float = 3.74
+    map_top: float = 3.89
     sphere_gap: float = 0.17
     map_gap: float = 0.1
     axis_margin: float = 0.47
-    key_height: float = 0.47
-    heart_title: float = 0.16
+    key_height: float = 0.37
+    key_thickness: float = 0.07
+    key_number_gap: float = 0.05
+    heart_title: float = 0.06
+    heart_bottom: float = 0.29
+    heart_gap: float = 0.12
+    drainage_key_width: float = 2.5
     bottom_margin: float = 0.36
     letter_rise: float = 0.21
     thumbnail_row: float = 0.44
     name_row: float = 0.15
     precision_label_centre: float = 0.40
-    growth_label: tuple[float, float] = (0.91, 0.02)
-    title_marker_offset: tuple[float, float] = (-0.24, 0.075)
+    precision_label_pad: float = 1.5
+    growth_label: tuple[float, float] = (0.72, 0.03)
+    growth_marker_offset: tuple[float, float] = (-0.075, 0.042)
 
     @property
     def map_bottom(self) -> float:
@@ -101,6 +112,10 @@ class Layout(NamedTuple):
     def heart_top(self) -> float:
         return self.map_bottom - self.key_height - self.heart_title
 
+    @property
+    def hearts_width(self) -> float:
+        return self.plot_left - self.axis_margin - self.heart_gap - 0.02
+
 
 def _axes(fig: Figure, left: float, bottom: float, width: float, height: float) -> Axes:
     w, h = fig.get_size_inches()
@@ -122,6 +137,21 @@ def _heading(ax: Axes, name: str | None, metric: str | None) -> None:
                     xytext=(0.0, 2.0 + (10.0 if metric is not None else 0.0)),
                     textcoords="offset points", ha="center", va="bottom",
                     fontweight="bold", annotation_clip=False)
+
+
+def _colour_scale(fig: Figure, lay: Layout, left: float, bottom: float, width: float,
+                  cmap: Colormap, ends: tuple[str, str], name: str) -> Axes:
+    """Draw a horizontal colour scale with its end values beside it and its name below."""
+    ax = _axes(fig, left, bottom, width, lay.key_thickness)
+    bar = fig.colorbar(ScalarMappable(cmap=cmap, norm=Normalize(0, 1)), cax=ax,
+                       orientation="horizontal")
+    bar.ax.spines["outline"].set_linewidth(0.5)
+    ax.set_xticks([])
+    gap = lay.key_number_gap / width
+    ax.text(-gap, 0.45, ends[0], transform=ax.transAxes, ha="right", va="center_baseline")
+    ax.text(1.0 + gap, 0.45, ends[1], transform=ax.transAxes, ha="left", va="center_baseline")
+    ax.set_xlabel(name, labelpad=3.0)
+    return ax
 
 
 def _extent(u: FloatArray, v: FloatArray) -> tuple[float, float, float, float]:
@@ -239,30 +269,34 @@ def _cardiac_panels(fig: Figure, lay: Layout, drainage: dict[str, FloatArray]) -
     _, right, up = camera(*CARDIAC_VIEW)
     xy = np.column_stack([final.points @ right, final.points @ up])
     lo, hi = xy.min(0), xy.max(0)
-    pad = 0.01 * np.ptp(xy, axis=0).max()
+    pad = 0.08 * np.ptp(xy, axis=0).max()
 
-    span = lay.plot_left - lay.axis_margin - 0.02
-    height = lay.heart_top - 0.02
+    width = lay.hearts_width / len(CARDIAC_SNAPSHOTS)
+    height = lay.heart_top - lay.heart_bottom
+    surface_area = np.log10(final.vertex_area.sum())
     for col, step in enumerate(CARDIAC_SNAPSHOTS):
         state = SurfaceMesh.from_vtu(files[step])
         later_growth = interior & ~channels(state) & eroded_at_end
-        area = drainage[str(step)]
-        d_lo, d_hi = np.percentile(area, [55, 99.7])
-        ax = _axes(fig, 0.02 + col * span / 3, 0.02, span / 3, height)
-        # Reverse drainage so that predicted channels take the colour of the shortest paths.
-        surface3d(ax, final, np.clip((d_hi - area) / (d_hi - d_lo), 0, 1), CARDIAC_VIEW,
-                  DISTANCE_CMAP, 0.0, 1.0, mark=later_growth, mark_color=CHANNEL, rings=1)
+        ax = _axes(fig, 0.02 + col * width, lay.heart_bottom, width, height)
+        surface3d(ax, final, drainage[str(step)] - surface_area, CARDIAC_VIEW, DRAINAGE_CMAP,
+                  *DRAINAGE_DECADES, mark=later_growth, mark_color=CHANNEL, rings=1)
         ax.set_xlim(lo[0] - pad, hi[0] + pad)
         ax.set_ylim(lo[1] - pad, hi[1] + pad)
-        _heading(ax, "cardiac" if col == 0 else None, f"$t={step * CARDIAC_DT:g}$")
+        _heading(ax, "cardiac" if col == 0 else None, None)
         marker, colour, edge = _snapshot_marker(step)
-        beside_title = ax.transAxes + ScaledTranslation(*lay.title_marker_offset,
-                                                        fig.dpi_scale_trans)
-        ax.plot([0.5], [1.0], marker, color=colour, ms=MARKER_SIZE, transform=beside_title,
+        beside_time = ax.transAxes + ScaledTranslation(*lay.growth_marker_offset,
+                                                       fig.dpi_scale_trans)
+        x, y = lay.growth_label
+        ax.plot([x], [y], marker, color=colour, ms=MARKER_SIZE, transform=beside_time,
                 clip_on=False, zorder=10, **edge)
-        ax.text(*lay.growth_label, f"$t>{step * CARDIAC_DT:g}$", transform=ax.transAxes,
-                ha="right", va="bottom", color=CHANNEL)
+        ax.text(x, y, f"$t>{step * CARDIAC_DT:g}$", transform=ax.transAxes,
+                ha="left", va="baseline", color=CHANNEL)
     _letter(fig, 0.02, lay.heart_top + 0.028, "i")
+    low, high = DRAINAGE_DECADES
+    _colour_scale(fig, lay, 0.02 + (lay.hearts_width - lay.drainage_key_width) / 2,
+                  lay.heart_bottom - 0.04 - lay.key_thickness, lay.drainage_key_width,
+                  DRAINAGE_CMAP, (rf"$\leq 10^{{{low}}}$", rf"$\geq 10^{{{high}}}$"),
+                  DRAINAGE_LABEL)
 
 
 def _growth_panel(fig: Figure, lay: Layout, scores: dict[str, FloatArray]) -> None:
@@ -287,7 +321,8 @@ def _growth_panel(fig: Figure, lay: Layout, scores: dict[str, FloatArray]) -> No
     ax.text(times[0], float(0.6 * chance[0]), "chance", ha="left", va="top")
     ax.set_yscale("log")
     ax.set_xlabel("time $t$")
-    ax.set_ylabel(PRECISION_LABEL, y=lay.precision_label_centre)
+    ax.set_ylabel(PRECISION_LABEL, y=lay.precision_label_centre,
+                  labelpad=lay.precision_label_pad)
     ax.set_ylim(2e-4, 1.0)
     ax.set_xticks(times)
     for spine in ("top", "right"):
@@ -299,17 +334,15 @@ def _growth_panel(fig: Figure, lay: Layout, scores: dict[str, FloatArray]) -> No
 def _colour_key(fig: Figure, lay: Layout) -> None:
     bar_left = lay.torus_left + 0.2
     bar_right = lay.undulate_left + lay.map_size - 0.2
-    cax = _axes(fig, bar_left, lay.map_bottom - 0.17, bar_right - bar_left, 0.07)
-    bar = fig.colorbar(ScalarMappable(cmap=DISTANCE_CMAP, norm=Normalize(0, 1)), cax=cax,
-                       orientation="horizontal")
-    bar.set_ticks([0, 0.5, 1])
-    bar.ax.spines["outline"].set_linewidth(0.5)
-    bar.set_label("normalized weighted distance", labelpad=1.5)
+    bottom = lay.map_bottom - 0.17
+    _colour_scale(fig, lay, bar_left, bottom, bar_right - bar_left, DISTANCE_CMAP, ("0", "1"),
+                  DISTANCE_LABEL)
     w, h = fig.get_size_inches()
     # The patch and its spacing are sized for smaller type than the label.
     key = fig.legend(handles=[Patch(facecolor=CHANNEL, edgecolor="none",
                                     label="full numerical model")],
-                     loc="center left", bbox_to_anchor=(0.02 / w, (lay.map_bottom - 0.2) / h),
+                     loc="center left",
+                     bbox_to_anchor=(0.02 / w, (bottom + 0.5 * lay.key_thickness) / h),
                      frameon=False, fontsize=7.0, handlelength=1.6, borderaxespad=0.0,
                      borderpad=0.0)
     for text in key.get_texts():

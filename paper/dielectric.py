@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright © Timo Koch
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Loading time and response time of the dielectric breakdown runs of main text Fig. 3 (SI Sec. S3).
+"""Loading time and response time of the dielectric breakdown runs of main text Fig. 3 (SI Sec. S2).
 
     python dielectric.py
 
@@ -68,13 +68,13 @@ def main():
     n, bonds, source, sink = lattice()
     w0, c_net = strength(n, bonds, source, sink), network_capacitance(n, bonds, source, sink)
     length = 2 * HALF
-    tau = 2.0 / np.pi * length
+    t_response = 2.0 / np.pi * length
     print(f"W_0 = {w0:.3f}, C_net = {c_net:.4f}, C_net W_0 = {c_net * w0:.3f}")
-    print(f"tau = (2/pi) (C/r) L/l_0 = {tau:.1f} for L = {length}")
+    print(f"t_M = (2/pi) (C/r) L/l_0 = {t_response:.1f} for L = {length}")
     for panel, flow_rate, ramp in RUNS:
         t_load, in_ramp = time_for_charge(c_net * w0, flow_rate, ramp)
         print(f"{panel} Q = {flow_rate:g}, T = {ramp:g}: t_L = {t_load:.4g} ({'during' if in_ramp else 'after'} the "
-              f"ramp), eps t_L/C = {EPS * t_load:.1e}, t_L/tau = {t_load / tau:.2f}")
+              f"ramp), eps t_L/C = {EPS * t_load:.1e}, t_L/t_M = {t_load / t_response:.2f}")
 
 
 if __name__ == "__main__":
