@@ -11,7 +11,7 @@ with a dynamic description of non-local effects,
 an implementation on unstructured meshes and manifolds,
 and a control-volume finite element discretization method in space.
 
-![regime diagram](./doc/img/regime_diagram.png)
+<img src="./doc/img/regime_diagram.png" alt="regime diagram" width="500">
 
 The relative rates of degradation $k_b$, threshold evolution $k_g$ and flow response $k_r$ span a regime diagram
 whose limiting cases are erosion, an eikonal state, fingering and dielectric breakdown.
