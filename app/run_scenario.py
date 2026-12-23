@@ -6,6 +6,7 @@ import subprocess
 import click
 import os
 from copy import deepcopy
+from pathlib import Path
 
 SCENARIOS = {
     "retina": {
@@ -13,14 +14,14 @@ SCENARIOS = {
         "ParameterFile": "run_erosion_2d_in_3d.input",
         "Parameters": {
             "Problem.Name": "retina",
-            "Grid.File": "halfsphere_fine.msh",
+            "Grid.File": "halfsphere.msh",
             "BoundaryConditions.Evaporation": "true",
             "BoundaryConditions.PointSourcesStrength": "0.7",
             "BoundaryConditions.PointSourcePositions": "2.5 -4.33012701892 0.0",
             "BoundaryConditions.RampUpTime": "10.0",
             "BoundaryConditions.ObstacleType": "Json",
             "BoundaryConditions.JsonObstacleFile": "obstacles_retina.json",
-            "ModelParameters.CorrelationLength": "0.0025",
+            "ModelParameters.CorrelationLength": "0.05",
             "ModelParameters.FieldDiffusivity": "0.1",
             "TimeLoop.CheckPointPeriod": "0.25s",
             "TimeLoop.TEnd": "20.0s",
@@ -319,7 +320,67 @@ for q in ["0.1", "0.3", "0.6", "0.8", "1.0", "1.2", "1.5", "2.0", "10.0"]:
     _more_scenarios[f"2d_point_long_line_q{q}"] = deepcopy(SCENARIOS["2d_point_long_line"])
     _more_scenarios[f"2d_point_long_line_q{q}"]["Parameters"]["BoundaryConditions.FlowRate"] = q
 
+CUBOID = {
+    "BoundaryConditions.RampUpTime": "10.0",
+    "BoundaryConditions.Evaporation": "false",
+    "BoundaryConditions.ObstacleType": "None",
+    "ModelParameters.CorrelationLength": "0.1",
+    "ModelParameters.InitialStddev": "0.3",
+    "TimeLoop.CheckPointPeriod": "2.0s",
+}
+POINT_TO_PLANE = {
+    **CUBOID,
+    "BoundaryConditions.InflowLength": "0.2",
+    "BoundaryConditions.OutflowLength": "10.0",
+    "ModelParameters.FieldDiffusivity": "0.08",
+}
+POINT_TO_POINT = {
+    **CUBOID,
+    "BoundaryConditions.FlowRate": "0.8",
+    "BoundaryConditions.InflowLength": "0.1",
+    "BoundaryConditions.OutflowLength": "0.1",
+    "ModelParameters.FieldDiffusivity": "0.2",
+    "TimeLoop.TEnd": "50.0s",
+}
+
+
+def _add_cuboid(name, parameters):
+    _more_scenarios[name] = {
+        "Executable": "run_erosion_3d",
+        "ParameterFile": "run_erosion_3d.input",
+        "Parameters": {"Problem.Name": name, **parameters},
+    }
+
+
+for q in ["0.2", "0.4", "0.6", "1.0", "1.2", "2.0", "3.0", "5.0"]:
+    _add_cuboid(f"3d_flow_q{q}", {
+        **POINT_TO_PLANE, "BoundaryConditions.FlowRate": q, "TimeLoop.TEnd": "20.0s"})
+
+for domain, half_length, cells in [("short", "5", "200"), ("long", "20", "800")]:
+    _add_cuboid(f"3d_{domain}", {
+        **POINT_TO_POINT, "Grid.LowerLeft": f"-2.5 -2.5 -{half_length}",
+        "Grid.UpperRight": f"2.5 2.5 {half_length}", "Grid.Cells": f"100 100 {cells}"})
+
+# The obstacles are placed in the network at the end of scenario 3d_flow_q0.6, which has to run first.
+for shape, t_end in [("ball", "26.0s"), ("flatbox", "14.0s")]:
+    _add_cuboid(f"3d_obstacle_{shape}", {
+        **POINT_TO_PLANE, "BoundaryConditions.FlowRate": "0.6", "TimeLoop.TEnd": t_end,
+        "Problem.ReadInitialSolutionFrom": "3d_flow_q0.6-00010.vti",
+        "BoundaryConditions.ObstacleType": "Json",
+        "BoundaryConditions.JsonObstacleFile": f"obstacles_3d_{shape}.json",
+        "BoundaryConditions.ObstaclePermeability": "1e-6"})
+
 SCENARIOS.update(_more_scenarios)
+
+
+def parameters(scenario, num_processes):
+    """Parameters of a scenario; a stored solution of a parallel run is a .pvti file."""
+    params = dict(SCENARIOS[scenario].get("Parameters", {}))
+    key = "Problem.ReadInitialSolutionFrom"
+    if key in params and num_processes > 1:
+        params[key] = str(Path(params[key]).with_suffix(".pvti"))
+    return params
+
 
 @click.command()
 @click.argument("scenario", type=click.Choice(SCENARIOS.keys()), required=True)
@@ -327,8 +388,7 @@ SCENARIOS.update(_more_scenarios)
 def run_scenario(scenario, num_processes):
     s = SCENARIOS[scenario]
     command = ["mpiexec", "-np", f"{num_processes}", s["Executable"], s["ParameterFile"]]
-    params = s.get("Parameters", {})
-    for k, v in params.items():
+    for k, v in parameters(scenario, num_processes).items():
         command.extend([f"-{k}", v])
     print(f"Running scenario: {scenario}")
     print(f"-- command: {' '.join(command)}")
