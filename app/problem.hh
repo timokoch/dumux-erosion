@@ -145,6 +145,7 @@ public:
     : ParentType(gridGeometry)
     {
         // obstacles
+        obstaclePermeability_ = getParam<Scalar>("BoundaryConditions.ObstaclePermeability", -1.0);
         const auto obstacleType = getParam<std::string>("BoundaryConditions.ObstacleType", "None");
         if (obstacleType == "Ball")
         {
@@ -599,6 +600,9 @@ public:
 
     Scalar permeability(const GlobalPosition& globalPos, const Scalar porosity) const
     {
+        if (obstaclePermeability_ >= 0.0 && insideObstacle(globalPos))
+            return obstaclePermeability_;
+
         const auto poro = std::max(porosity, 1e-2);
         const auto solidFraction = 1.0 - poro;
         return poro*poro*poro/(solidFraction*solidFraction); // Kozeny-Carman
@@ -656,6 +660,7 @@ private:
     GlobalPosition domainSize_;
 
     Obstacles<Scalar, dimWorld> obstacles_;
+    Scalar obstaclePermeability_; // negative: follows from the porosity
 
     // model parameters
     Scalar fluidCompressibility_;
