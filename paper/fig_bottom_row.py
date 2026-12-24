@@ -31,7 +31,10 @@ COLOR = "#5b1fa3"
 
 
 def run_dir(rate):
-    return rg.RUNS / (rd.tile_run(CAPACITANCE, rate) if rate in rd.RATES else f"bottom/kg{rate:g}")
+    if rate in rd.BOTTOM_RATES:
+        return rg.RUNS / "bottom" / f"kg{rate:g}"
+    # the map run, not the longer run some tiles show, so that the runs of the row end together
+    return rg.RUNS / "tiles" / rd.tile_name(CAPACITANCE, rate)
 
 
 def crossings(phi):
