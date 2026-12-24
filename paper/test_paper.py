@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: Copyright © Timo Koch
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Exact cases of the Darcy solve, the loading time and the network capacitance, the kernel of SI Sec. S7, and the
-runs of SI Fig. S3."""
+"""Exact cases of the Darcy solve, the loading time and the network capacitance, the Bessel kernel, and the runs of
+the row of the largest capacitance."""
 
 import numpy as np
 import pytest

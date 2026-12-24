@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright © Timo Koch
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Loading time and response time of the dielectric breakdown runs of main text Fig. 3 (SI Sec. S2).
+"""Loading time and response time of the dielectric breakdown runs of main text Fig. 3.
 
     python dielectric.py
 
@@ -20,8 +20,8 @@ from scipy.sparse.linalg import spsolve
 HALF = 100
 EPS, DELTA, SEED = 1e-8, 0.7, 0
 """Conductivity of the intact bonds, width of the threshold distribution and seed of the runs."""
-RUNS = [("A", 0.01, 1.0), ("A", 0.1, 1.0), ("A", 1.0, 1.0), ("B", 0.2, 100.0), ("B", 0.2, 1000.0),
-        ("B", 0.2, 10000.0), ("C", 0.5, 1.0)]
+RUNS = [("A", 0.05, 2000.0), ("A", 0.5, 2000.0), ("A", 5.0, 2000.0), ("B", 0.2, 500.0), ("B", 0.2, 1000.0),
+        ("B", 0.2, 100000.0), ("C", 0.5, 1.0)]
 """Panel, flow rate Q and ramp time T of the runs."""
 
 

@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: Copyright © Timo Koch
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""First checkpoint with a stable pattern (SI Sec. S5) for every tile of main text Fig. 2(A), and whether the pattern is
-stable at the last one.
+"""First checkpoint with a stable pattern for every tile of main text Fig. 2(A), and whether the pattern is stable at
+the last one.
 
     python stable_patterns.py
 """
