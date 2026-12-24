@@ -1,7 +1,8 @@
 # SPDX-FileCopyrightText: Copyright © Timo Koch
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Exact cases of the Darcy solve, the loading time and the network capacitance, and the kernel of SI Sec. S7."""
+"""Exact cases of the Darcy solve, the loading time and the network capacitance, the kernel of SI Sec. S7, and the
+runs of SI Fig. S3."""
 
 import numpy as np
 import pytest
@@ -9,6 +10,7 @@ from scipy import integrate, special
 from scipy.integrate import solve_ivp
 
 import dielectric
+import fig_bottom_row
 import regime as rg
 
 
@@ -75,3 +77,10 @@ def test_kernel_symbols(wavenumber):
                               0, np.inf, limit=400)[0]
     assert symbol_k == pytest.approx(1.0 / (1.0 + (xi * wavenumber) ** 2), rel=1e-7)
     assert symbol_g == pytest.approx(np.exp(-(xi * wavenumber) ** 2), rel=1e-7)
+
+
+def test_the_runs_of_the_bottom_row_end_together():
+    params = dict(rg.rd.runs())
+    ends = [float(params[str(fig_bottom_row.run_dir(rate).relative_to(rg.RUNS))]["TimeLoop.TEnd"].rstrip("s"))
+            for rate in fig_bottom_row.RATES]
+    assert len(ends) == 13 and max(ends) / min(ends) < 1.002

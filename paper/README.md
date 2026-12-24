@@ -20,7 +20,7 @@ load-factor series go to `REGIME_CHI` (default `$REGIME_RUNS/chi`).
 | `python fig_regime_map.py OUT --readme` | regime diagram of the README of the repository |
 | `python fig_stable_pattern.py OUT` | SI Fig. S2 |
 | `python fig_bottom_row.py OUT` | SI Fig. S3 |
-| `python stable_patterns.py` | first stable checkpoint of every tile of Fig. 2(A) (SI Sec. S5) |
+| `python stable_patterns.py` | first stable checkpoint of every tile of Fig. 2(A), and whether its last one is stable (SI Sec. S5) |
 | `python regime.py` | Delta P_0/W_0 of the intact medium, Q_c and the loading times t_L (SI Secs. S1 and S3) |
 | `python dielectric.py` | W_0, C_net, t_L and t_L/t_M of the breakdown runs of Fig. 3 (SI Sec. S2) |
 | `python -m eikonal OUT` | main text Fig. 8(E)-(J), from the runs of `python -m eikonal.simulate` in `EROSION_RUNS` |

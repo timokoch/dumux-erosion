@@ -120,19 +120,21 @@ def relative_change(now: float, before: float) -> float:
     return 0.0 if before == 0 else float("inf")
 
 
+def is_stable(times: ArrayLike, table: list[dict[str, float]], k: int, window: float, ramp: float) -> bool:
+    """Whether the pattern is stable at output k."""
+    t = np.asarray(times, dtype=float)
+    if k < 1 or t[k] < ramp + window:
+        return False
+    j = min(int(np.argmin(np.abs(t - (t[k] - window)))), k - 1)
+    counts = {(table[i]["parts"], table[i]["holes"]) for i in range(j, k + 1)}
+    scale = window / (t[k] - t[j])
+    return len(counts) == 1 and all(relative_change(table[k][x], table[j][x]) * scale < TOLERANCE
+                                    for x in ("area", "length", "channel_area"))
+
+
 def first_stable(times: ArrayLike, table: list[dict[str, float]], window: float, ramp: float) -> int | None:
     """Index of the first output at which the pattern is stable, or None."""
-    t = np.asarray(times, dtype=float)
-    for k in range(1, len(t)):
-        if t[k] < ramp + window:
-            continue
-        j = min(int(np.argmin(np.abs(t - (t[k] - window)))), k - 1)
-        counts = {(table[i]["parts"], table[i]["holes"]) for i in range(j, k + 1)}
-        scale = window / (t[k] - t[j])
-        if len(counts) == 1 and all(relative_change(table[k][x], table[j][x]) * scale < TOLERANCE
-                                    for x in ("area", "length", "channel_area")):
-            return k
-    return None
+    return next((k for k in range(len(table)) if is_stable(times, table, k, window, ramp)), None)
 
 
 def record(run: Path) -> dict[str, Any]:

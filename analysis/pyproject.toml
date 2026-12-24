@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "eikonal"
-version = "0.1.0"
+version = "0.2.0"
 description = "Eikonal prediction of erosion channels on simulated surfaces"
 requires-python = ">=3.11"
 dependencies = ["numpy>=2.0", "scipy>=1.11", "matplotlib>=3.8", "vtk>=9.2"]

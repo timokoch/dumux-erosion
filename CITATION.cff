@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: Copyright © Timo Koch
+# SPDX-License-Identifier: CC0-1.0
+
+cff-version: 1.2.0
+message: If you use this software, please cite it together with the manuscript named in README.md.
+type: software
+title: dumux-erosion
+version: 0.2.0
+abstract: >-
+  DuMux application for simulating frangible (threshold) materials in 2D, 3D, and on embedded surfaces, with the
+  run drivers, analysis and figure scripts of the manuscript "Self-organized adaptive branching in frangible matter".
+authors:
+  - family-names: Koch
+    given-names: Timo
+    affiliation: University of Stuttgart
+    orcid: https://orcid.org/0000-0003-4776-5222
+license: GPL-3.0-or-later
+repository-code: https://github.com/timokoch/dumux-erosion

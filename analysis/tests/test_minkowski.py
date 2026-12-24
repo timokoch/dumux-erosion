@@ -167,6 +167,15 @@ def test_slow_growth_of_one_measure_prevents_it() -> None:
     assert mk.first_stable(times, table, window=100.0, ramp=10.0) is None
 
 
+def test_a_late_change_ends_the_stable_state_for_one_window() -> None:
+    times = np.arange(0.0, 200.0, 10.0)
+    table = rows([5.0] * 15 + [6.0] * 5)
+    k = mk.first_stable(times, table, window=20.0, ramp=10.0)
+    assert k is not None and times[k] == 30.0
+    stable = [mk.is_stable(times, table, i, window=20.0, ramp=10.0) for i in range(20)]
+    assert stable == [False] * 3 + [True] * 12 + [False] * 2 + [True] * 3
+
+
 def test_window_from_the_record() -> None:
     parameters = {"BoundaryConditions.RampUpTime": "10.0s", "ModelParameters.FieldRelaxationRate": 0.01}
     assert mk.window(parameters) == 100.0

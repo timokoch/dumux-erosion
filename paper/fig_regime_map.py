@@ -42,7 +42,7 @@ THRESHOLD_GROUPS = [(0, 3, r"$\Gamma=\Gamma(g(\mathbf{x},t))$"), (4, 4, r"$\Gamm
 """First and last column of each group of the grid, and the threshold of its runs."""
 README_THRESHOLD_GROUPS = [(0, 3, r"$\psi=\psi(g(\mathbf{x},t))$"), (4, 4, r"$\psi=\psi(g(\mathbf{x},0))$")]
 README_MARGIN, README_DPI = 0.08, 180
-TIME_LIMITS = (0.01, 1e5)
+TIME_LIMITS = (0.01, 3e5)
 DECADES = [0.01, 0.1, 1.0, 10.0, 100.0, 1e3, 1e4]
 LABELLED = {0.01: r"$10^{-2}$", 1.0: r"$1$", 100.0: r"$10^{2}$", 1e4: r"$10^{4}$"}
 CHI_LIMITS = (0.2, 20.0)
@@ -152,9 +152,10 @@ def solidity_key(fig, start, stop, middle):
 
 
 def marker_places(ends):
-    """Places of the markers in inches, MARKER_STEP to the right of the ends of their curves. Markers that would
-    overlap are spread vertically around the mean of their ends, keeping the order of the ends."""
+    """Places of the markers in inches, in one column MARKER_STEP to the right of the last end of a curve. Markers that
+    would overlap are spread vertically around the mean of their ends, keeping the order of the ends."""
     places = np.array([[x + MARKER_STEP, y] for x, y in ends])
+    places[:, 0] = places[:, 0].max()
     order = list(np.argsort(places[:, 1], kind="stable"))
     gaps = [np.sqrt(max(MARKER_SPACING**2 - (places[b, 0] - places[a, 0])**2, 0.0)) for a, b in zip(order, order[1:])]
     groups = [[k] for k in range(len(order))]
