@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -85,6 +86,7 @@ def test_a_binary_older_than_its_sources_is_refused(
     monkeypatch.setattr(simulate, "REPO", tmp_path)
     binary = tmp_path / "run"
     binary.write_text("")
+    os.utime(binary, (0, 0))
     (tmp_path / "app").mkdir()
     (tmp_path / "app" / "model.hh").write_text("")
     with pytest.raises(RuntimeError, match="older than \\['model.hh'\\]"):
