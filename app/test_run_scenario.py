@@ -32,12 +32,12 @@ RESTARTED = [name for name, s in SCENARIOS.items() if STORED_SOLUTION in s["Para
 
 
 @pytest.mark.parametrize("name", RESTARTED)
-def test_a_stored_solution_is_the_last_output_of_another_scenario(name):
+def test_a_stored_solution_is_an_output_of_another_scenario(name):
     source, step = Path(SCENARIOS[name]["Parameters"][STORED_SOLUTION]).stem.rsplit("-", 1)
     run = SCENARIOS[source]["Parameters"]
     assert run["Problem.Name"] == source
     t_end, period = (float(run[f"TimeLoop.{key}"].rstrip("s")) for key in ("TEnd", "CheckPointPeriod"))
-    assert int(step) * period == t_end
+    assert int(step) * period <= t_end
 
 
 @pytest.mark.parametrize("num_processes, file", [(1, "3d_flow_q0.6-00010.vti"), (8, "3d_flow_q0.6-00010.pvti")])

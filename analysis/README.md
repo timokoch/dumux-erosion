@@ -29,7 +29,7 @@ python -m eikonal.simulate APP RUNS [SCENARIO ...] [--jobs N]
 `APP` is the build directory with the executables (`build-cmake/app`), `RUNS` receives one
 directory per disorder realisation. `simulate.py` lists the parameters of every scenario.
 Each run is sequential and writes `record.json` with its parameters, the state of the
-sources, the hash of the executable and whether it reached its end time.
+sources (in a git clone), the hash of the executable and whether it reached its end time.
 
 | Scenario | Geometry | Realisations | Mesh |
 | --- | --- | --- | --- |

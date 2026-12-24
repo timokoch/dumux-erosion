@@ -93,6 +93,22 @@ def test_untracked_hash_follows_untracked_content_only(
     assert simulate.untracked_sha256() != first
 
 
+def test_the_source_state_names_the_commit_only_in_a_git_clone(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def git(*args: str) -> str:
+        return subprocess.run(["git", "-C", str(tmp_path), *args], check=True, capture_output=True, text=True).stdout
+
+    git("init", "-q")
+    git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init", "--allow-empty")
+    monkeypatch.setattr(simulate, "REPO", tmp_path)
+    assert simulate.source_state()["commit"] == git("rev-parse", "HEAD").strip()
+
+    archive = tmp_path / "archive"
+    archive.mkdir()
+    monkeypatch.setattr(simulate, "REPO", archive)
+    assert set(simulate.source_state().values()) == {None}
+
+
 def test_a_binary_older_than_its_sources_is_refused(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(simulate, "REPO", tmp_path)

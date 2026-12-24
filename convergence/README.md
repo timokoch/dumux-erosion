@@ -6,8 +6,8 @@ SPDX-License-Identifier: CC-BY-4.0
 # Model tests and runs of the regime diagram
 
 `erosion_runs.py` starts `build-cmake/app/run_erosion_2d` from given initial fields and writes
-`record.json` with the parameters of the run, the state of the sources, the hash of the executable
-and the checks of its output.
+`record.json` with the parameters of the run, the state of the sources (in a git clone), the hash of the
+executable and the checks of its output.
 
 ## Regime diagram
 

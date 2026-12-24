@@ -115,15 +115,22 @@ def untracked_sha256() -> str:
     return digest.hexdigest()
 
 
+def source_state() -> dict[str, str | None]:
+    """Commit and hashes of the changes to it; None for sources that are not a git clone, such as a release archive."""
+    if not (REPO / ".git").exists():
+        return {"commit": None, "uncommitted_diff_sha256": None, "untracked_sha256": None}
+    return {"commit": _git("rev-parse", "HEAD").strip(),
+            "uncommitted_diff_sha256": hashlib.sha256(_git("diff", "HEAD").encode()).hexdigest(),
+            "untracked_sha256": untracked_sha256()}
+
+
 def provenance(binary: Path, parameters: dict[str, str]) -> dict[str, object]:
     """Source state, binary and parameters of a run; refuses a binary older than its sources."""
     sources = [*(REPO / "app").glob("*.hh"), *(REPO / "app").glob("*.cc")]
     stale = [s.name for s in sources if s.stat().st_mtime > binary.stat().st_mtime]
     if stale:
         raise RuntimeError(f"{binary} is older than {stale}: rebuild before running")
-    return {"commit": _git("rev-parse", "HEAD").strip(),
-            "uncommitted_diff_sha256": hashlib.sha256(_git("diff", "HEAD").encode()).hexdigest(),
-            "untracked_sha256": untracked_sha256(),
+    return {**source_state(),
             "binary": str(binary),
             "binary_sha256": _sha256(binary),
             "parameters": parameters,
