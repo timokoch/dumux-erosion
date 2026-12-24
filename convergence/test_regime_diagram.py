@@ -64,7 +64,19 @@ def test_tiles_end_after_capacitive_charging_and_threshold_relaxation():
             assert t_end >= 100.0 * max(1.0, capacitance)
             assert rate == 0 or rate * t_end >= 5.0
             if name.startswith("tiles"):
-                assert float(params["TimeLoop.CheckPointPeriod"].rstrip("s")) * 40 == t_end
+                assert float(params["TimeLoop.CheckPointPeriod"].rstrip("s")) * 40 == rd.end_time(capacitance, rate)
+
+
+def test_long_tiles_repeat_their_map_run_to_a_later_checkpoint_and_come_last():
+    params = dict(rd.runs())
+    for (capacitance, rate), t_end in rd.LONG_TILES.items():
+        long = params[rd.tile_run(capacitance, rate)]
+        tile = params[os.path.join("tiles", rd.tile_name(capacitance, rate))]
+        assert {key for key in tile if tile[key] != long[key]} == {"TimeLoop.TEnd"}
+        period = float(tile["TimeLoop.CheckPointPeriod"].rstrip("s"))
+        assert t_end > rd.end_time(capacitance, rate) and (t_end / period).is_integer()
+    names = [name for name, _ in rd.runs()]
+    assert names[len(names) - len(rd.LONG_TILES):] == [rd.tile_run(*key) for key in rd.LONG_TILES]
 
 
 def test_early_runs_differ_from_their_tile_only_in_end_time_and_checkpoints():

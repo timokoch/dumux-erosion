@@ -32,6 +32,9 @@ CAPACITANCES = [0.0, 0.1, 1.0, 10.0, 100.0, 1000.0]
 RATES = [100.0, 1.0, 0.1, 0.01, 0.0]
 # Match the step count at C = 100 for the largest capacitance.
 STEP_CAPS = {1000.0: 25.0}
+# end times of tiles whose pattern still changes at the end of the map run; with its checkpoints, so that on one host
+# the run repeats the map run up to that end
+LONG_TILES = {(1000.0, 0.0): 240240.0}
 
 SERIES_STEP = 0.25
 # (end time, checkpoint period); the slow rate runs until its strength has fallen below one half
@@ -109,6 +112,8 @@ def tile_run(capacitance, rate):
     """Directory of the run shown in a tile; at the largest capacitance a bottom-row run if one has its rate."""
     if capacitance == CAPACITANCES[-1] and rate in BOTTOM_RATES:
         return os.path.join("bottom", f"kg{rate:g}")
+    if (capacitance, rate) in LONG_TILES:
+        return os.path.join("tiles", tile_name(capacitance, rate) + f"_t{LONG_TILES[capacitance, rate]:g}")
     return os.path.join("tiles", tile_name(capacitance, rate))
 
 
@@ -119,7 +124,7 @@ def runs():
         for rate in RATES:
             if tile_run(capacitance, rate).startswith("tiles"):
                 t_end = end_time(capacitance, rate)
-                out.append((tile_run(capacitance, rate),
+                out.append((os.path.join("tiles", tile_name(capacitance, rate)),
                             parameters(capacitance, rate, max_time_step(capacitance), t_end, t_end / 40)))
     for rate, (t_end, period) in SERIES.items():
         out.append((os.path.join("series", series_name(rate, t_end)),
@@ -136,6 +141,9 @@ def runs():
         out.append((os.path.join("bottom", f"kg{rate:g}"),
                     parameters(CAPACITANCES[-1], rate, max_time_step(CAPACITANCES[-1]), BOTTOM_END_TIME,
                                BOTTOM_PERIOD)))
+    for (capacitance, rate), t_end in LONG_TILES.items():
+        out.append((tile_run(capacitance, rate),
+                    parameters(capacitance, rate, max_time_step(capacitance), t_end, end_time(capacitance, rate) / 40)))
     return out
 
 
