@@ -63,6 +63,8 @@ Requirements
 * pkg-config
 * SuiteSparse
 * MUMPS 5 (optional)
+* Python >= 3.11 with `click` for the driver script; the analysis and figure scripts also need the packages
+  listed in `analysis/pyproject.toml`
 
 Setup
 --------------
@@ -138,6 +140,16 @@ Regime diagram and figures of the paper
 The scripts in `paper` draw the figures and compute the numbers of the paper from these runs (see `paper/README.md`);
 `python paper/fig_regime_map.py OUT --readme` draws the regime diagram at the top of this file.
 
+Data
+=========================
+
+The simulation results of the paper are published on Zenodo, [10.5281/zenodo.17214994](https://doi.org/10.5281/zenodo.17214994).
+
+Citation
+=========================
+
+The releases of this repository are archived on Zenodo; [10.5281/zenodo.17219434](https://doi.org/10.5281/zenodo.17219434)
+always leads to the latest one. Please cite the version you used, together with the manuscript named above.
 
 Acknowledgement
 =========================
