@@ -38,6 +38,19 @@ def test_untracked_hash_follows_untracked_content_only(tmp_path):
     assert er.untracked_sha256(str(tmp_path)) != first
 
 
+def test_the_source_state_names_the_commit_only_in_a_git_clone(tmp_path):
+    def git(*args):
+        return subprocess.run(["git", "-C", str(tmp_path), *args], check=True, capture_output=True, text=True).stdout
+
+    git("init", "-q")
+    git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init", "--allow-empty")
+    assert er.source_state(str(tmp_path))["commit"] == git("rev-parse", "HEAD").strip()
+
+    archive = tmp_path / "archive"
+    archive.mkdir()
+    assert set(er.source_state(str(archive)).values()) == {None}
+
+
 def write_collection(run_dir, times):
     entries = "\n".join(f'    <DataSet timestep="{t:f}" group="" part="0" name="" file="erosion_2d-{k:05d}.vti"/>'
                         for k, t in enumerate(times))
