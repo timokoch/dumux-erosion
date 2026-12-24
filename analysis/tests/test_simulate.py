@@ -29,10 +29,22 @@ def test_no_two_realisations_share_a_directory(tmp_path: Path) -> None:
     assert len(set(directories)) == len(directories) == 43
 
 
-def test_input_files_and_meshes_exist_in_the_repository() -> None:
+def test_input_files_and_meshes_or_their_scripts_exist_in_the_repository() -> None:
     for scenario in SCENARIOS.values():
         assert (simulate.REPO / scenario.input_file).is_file()
-        assert scenario.mesh is None or (simulate.REPO / scenario.mesh).is_file()
+        if scenario.mesh is not None:
+            mesh = simulate.REPO / scenario.mesh
+            assert mesh.is_file() or mesh.with_suffix(".sh").is_file()
+
+
+def test_a_missing_mesh_is_reported_before_the_first_run(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str]) -> None:
+    monkeypatch.setattr(simulate, "REPO", tmp_path)
+    with pytest.raises(SystemExit):
+        simulate.main([str(tmp_path), str(tmp_path / "runs"), "early", "heart"])
+    assert "missing data/heart.msh" in capsys.readouterr().err
+    assert not (tmp_path / "runs").exists()
 
 
 def test_the_command_names_the_realisation_and_the_local_copies(tmp_path: Path) -> None:

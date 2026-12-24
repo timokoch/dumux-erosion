@@ -40,6 +40,8 @@ sources, the hash of the executable and whether it reached its end time.
 | `heart` | cardiac surface | 4 | `data/heart.msh` |
 | `erosion2d`, `early` | flat domain, whole run and its first checkpoints | 8 | structured grid |
 
+`data/heart.sh` generates `data/heart.msh`, which is not part of the repository.
+
 ## Figures
 
 | Command | Output |

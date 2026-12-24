@@ -5,8 +5,8 @@
     python -m eikonal.simulate APP RUNS [SCENARIO ...] [--jobs N]
 
 APP is the build directory of the executables, RUNS receives the run directories.
-Input files and meshes are taken from the repository. Every run writes record.json;
-realisations with a clean record are skipped.
+Input files and meshes are taken from the repository; data/heart.sh generates the cardiac
+mesh. Every run writes record.json; realisations with a clean record are skipped.
 """
 
 from __future__ import annotations
@@ -172,6 +172,8 @@ def run(app: Path, root: Path, scenario: Scenario, seed: int) -> dict[str, objec
         shutil.copy(REPO / source, run_dir)
     arguments, parameters = command(app / scenario.executable, scenario, seed)
     record = provenance(app / scenario.executable, parameters)
+    if scenario.mesh is not None:
+        record["mesh_sha256"] = _sha256(run_dir / Path(scenario.mesh).name)
     with open(run_dir / "run.log", "w") as log:
         exit_code = subprocess.run(arguments, cwd=run_dir, stdout=log,
                                    stderr=subprocess.STDOUT).returncode
@@ -197,6 +199,10 @@ def main(argv: list[str] | None = None) -> None:
     unknown = set(args.scenarios) - set(SCENARIOS)
     if unknown:
         parser.error(f"unknown scenarios: {', '.join(sorted(unknown))}")
+    meshes = {SCENARIOS[name].mesh for name in (args.scenarios or SCENARIOS)}
+    missing = sorted(mesh for mesh in meshes if mesh and not (REPO / mesh).is_file())
+    if missing:
+        parser.error(f"missing {', '.join(missing)}; data/heart.sh generates the cardiac mesh")
 
     cases = [(SCENARIOS[name], seed) for name in (args.scenarios or SCENARIOS)
              for seed in range(SCENARIOS[name].realisations)]
