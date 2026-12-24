@@ -15,13 +15,17 @@ FILES = ("Grid.File", "BoundaryConditions.JsonObstacleFile")
 STORED_SOLUTION = "Problem.ReadInitialSolutionFrom"
 
 
+def stored_or_generated(path):
+    return path.is_file() or path.with_suffix(".sh").is_file()
+
+
 @pytest.mark.parametrize("name", SCENARIOS)
-def test_the_files_of_a_scenario_exist(name):
+def test_the_files_of_a_scenario_or_their_scripts_exist(name):
     scenario = SCENARIOS[name]
     assert (APP / scenario["ParameterFile"]).is_file()
     for key in FILES:
         file = scenario["Parameters"].get(key)
-        assert file is None or any((folder / Path(file).name).is_file() for folder in FOLDERS)
+        assert file is None or any(stored_or_generated(folder / Path(file).name) for folder in FOLDERS)
 
 
 RESTARTED = [name for name, s in SCENARIOS.items() if STORED_SOLUTION in s["Parameters"]]

@@ -21,22 +21,26 @@ Cite as:
 
 Finsberg, H., & Pankewitz, L. R. (2025). UK Biobank atlas - mesh generation (v0.2.0). Zenodo. https://doi.org/10.5281/zenodo.14840907
 
-Meshes from https://www.cardiacatlas.org/biventricular-modes/
+Atlas from https://www.cardiacatlas.org/biventricular-modes/
 
-Generate meshes:
--------------------
+Mesh of the cardiac surface
+-----------------------------
 
-```
-ukb-atlas data --mesh
-```
-
-
-Remeshed with gmsh:
-------------------------
+`data/heart.msh`, the mesh of the scenario `heart`, is not part of the repository. The script
 
 ```
-gmsh -2 -format msh2 heart.geo
+./data/heart.sh
 ```
+
+downloads the atlas, computes the surfaces of its mean shape at end-diastole with ukb-atlas 0.2.0,
+and remeshes the epicardial surface with Gmsh 4.13.1 and `heart.geo`.
+It needs Python with `venv` and network access, and takes a few minutes.
+The mesh has about 140000 vertices and a mean edge length of 0.49.
+It has the resolution of the mesh used for the published simulations, but not the same vertices.
+
+ukb-atlas is available under the MIT License, Copyright (c) 2024 Computational Physiology at Simula
+Research Laboratory. The atlas is described in Mauger et al. (2019), J. Cardiovasc. Magn. Reson. 21, 41,
+https://doi.org/10.1186/s12968-019-0551-6
 
 Origin of coronary arteries:
 -------------------------------

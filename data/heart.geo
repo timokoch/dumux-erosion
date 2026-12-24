@@ -8,7 +8,7 @@ CreateTopology;
 
 CreateGeometry;
 
-Mesh.CharacteristicLengthMax = 2.0;
-Mesh.CharacteristicLengthMin = 2.0;
+Mesh.CharacteristicLengthMax = 0.5;
+Mesh.CharacteristicLengthMin = 0.5;
 Mesh.ElementOrder = 1;
 Mesh.Smoothing = 100;
