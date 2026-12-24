@@ -5,7 +5,7 @@ This repository contains a DuMux application for simulating frangible (threshold
 Such materials switch from resisting to permitting flow once local stresses exceed a threshold;
 examples are soft porous media eroded by flow and insulators under electrical breakdown.
 The model is described in the manuscript "Self-organized adaptive branching in frangible matter"
-by P.L.B. Fischer, J. Tauber, T. Koch, L. Mahadevan (2025).
+by P.L.B. Fischer, J. Tauber, T. Koch, L. Mahadevan (2026).
 It extends an earlier erosion model by Derr et al. (2020) Phys. Rev. Lett., [10.1103/PhysRevLett.125.158002](https://doi.org/10.1103/PhysRevLett.125.158002)
 with a dynamic description of non-local effects,
 an implementation on unstructured meshes and manifolds,
@@ -126,7 +126,7 @@ python run_scenario.py --help
 
 to see available options and the list of predefined scenarios to select from
 each reproducing a result from the paper by
-Fischer, Tauber, Koch, Mahadevan (2025) (see above).
+Fischer, Tauber, Koch, Mahadevan (2026) (see above).
 
 The scenarios `3d_obstacle_ball` and `3d_obstacle_flatbox` place an obstacle in the network at the end of
 scenario `3d_flow_q0.6`. Run that scenario first, in the same folder and with the same number of processes.
