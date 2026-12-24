@@ -4,7 +4,7 @@
 
 # Name of the module
 Module: dumux-erosion
-Version: 0.1
+Version: 0.2.0
 Maintainer: timok@simula.no
 # Required build dependencies
 Depends: dumux
