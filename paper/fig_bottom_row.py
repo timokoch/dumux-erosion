@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright © Timo Koch
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""SI Fig. S3: the row of the largest capacitance at every computed microstructure evolution number.
+"""The row of the largest capacitance at every computed microstructure evolution number.
 
     python fig_bottom_row.py OUT
 

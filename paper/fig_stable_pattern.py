@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright © Timo Koch
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""SI Fig. S2: Minkowski functionals of one run of the regime diagram and the criterion for a stable pattern.
+"""Minkowski functionals of one run of the regime diagram and the criterion for a stable pattern.
 
     python fig_stable_pattern.py OUT
 
