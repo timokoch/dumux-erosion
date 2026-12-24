@@ -128,8 +128,8 @@ to see available options and the list of predefined scenarios to select from
 each reproducing a result from the paper by
 Fischer, Tauber, Koch, Mahadevan (2026) (see above).
 
-The scenarios `3d_obstacle_ball` and `3d_obstacle_flatbox` place an obstacle in the network at the end of
-scenario `3d_flow_q0.6`. Run that scenario first, in the same folder and with the same number of processes.
+The scenarios `3d_obstacle_ball` and `3d_obstacle_flatbox` place an obstacle in the network of scenario
+`3d_flow_q0.6` at t = 20. Run that scenario first, in the same folder and with the same number of processes.
 The obstacle has the permeability `BoundaryConditions.ObstaclePermeability`. Without this parameter its permeability
 follows from the solid fraction, as everywhere else.
 

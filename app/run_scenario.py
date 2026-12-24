@@ -24,7 +24,7 @@ SCENARIOS = {
             "ModelParameters.CorrelationLength": "0.05",
             "ModelParameters.FieldDiffusivity": "0.1",
             "TimeLoop.CheckPointPeriod": "0.25s",
-            "TimeLoop.TEnd": "20.0s",
+            "TimeLoop.TEnd": "46.0s",
         },
     },
     "heart": {
@@ -354,14 +354,14 @@ def _add_cuboid(name, parameters):
 
 for q in ["0.2", "0.4", "0.6", "1.0", "1.2", "2.0", "3.0", "5.0"]:
     _add_cuboid(f"3d_flow_q{q}", {
-        **POINT_TO_PLANE, "BoundaryConditions.FlowRate": q, "TimeLoop.TEnd": "20.0s"})
+        **POINT_TO_PLANE, "BoundaryConditions.FlowRate": q, "TimeLoop.TEnd": "50.0s"})
 
 for domain, half_length, cells in [("short", "5", "200"), ("long", "20", "800")]:
     _add_cuboid(f"3d_{domain}", {
         **POINT_TO_POINT, "Grid.LowerLeft": f"-2.5 -2.5 -{half_length}",
         "Grid.UpperRight": f"2.5 2.5 {half_length}", "Grid.Cells": f"100 100 {cells}"})
 
-# The obstacles are placed in the network at the end of scenario 3d_flow_q0.6, which has to run first.
+# The obstacles are placed in the network of scenario 3d_flow_q0.6 at t = 20, which has to run first.
 for shape, t_end in [("ball", "26.0s"), ("flatbox", "14.0s")]:
     _add_cuboid(f"3d_obstacle_{shape}", {
         **POINT_TO_PLANE, "BoundaryConditions.FlowRate": "0.6", "TimeLoop.TEnd": t_end,
